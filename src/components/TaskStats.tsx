@@ -6,7 +6,6 @@ interface TaskStatsProps {
 }
 
 export function TaskStats({ tasks }: TaskStatsProps) {
-  // Tout est dérivé de la liste : aucun useState, aucun useEffect.
   const { total, done, percent, overdue } = computeStats(tasks)
 
   return (

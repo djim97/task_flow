@@ -10,7 +10,6 @@ import { TaskCard } from './TaskCard'
 import { TaskForm } from './TaskForm'
 import { TaskStats } from './TaskStats'
 
-/** Projet affiché pour l'instant ; le routeur (J4) le lira dans l'URL. */
 const PROJECT_ID = 1
 
 function SearchIcon() {
@@ -31,7 +30,6 @@ function SearchIcon() {
 }
 
 export function Board() {
-  // Toutes les données viennent du hook : plus de mockTasks, plus de setTasks.
   const { tasks, loading, error, reload } = useTasks(PROJECT_ID)
   const [query, setQuery] = useState('')
   const debouncedQuery = useDebounce(query, 300)
@@ -73,7 +71,6 @@ export function Board() {
     }
   }
 
-  // Liste dérivée : recalculée au rendu, à partir de la recherche retardée.
   const visibleTasks = tasks.filter((task) =>
     task.title.toLowerCase().includes(debouncedQuery.trim().toLowerCase()),
   )

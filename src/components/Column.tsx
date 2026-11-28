@@ -4,7 +4,6 @@ import { STATUS_LABELS } from '../lib/tasks'
 
 interface ColumnProps {
   status: TaskStatus
-  /** Les cartes de la colonne, passées en composition depuis Board. */
   children?: ReactNode
 }
 
@@ -15,7 +14,6 @@ const DOT_CLASSES: Record<TaskStatus, string> = {
 }
 
 export function Column({ status, children }: ColumnProps) {
-  // Le compteur est dérivé des enfants : une seule source de vérité.
   const count = Children.count(children)
   const title = STATUS_LABELS[status]
   const headingId = `column-${status.toLowerCase()}`

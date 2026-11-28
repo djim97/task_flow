@@ -44,7 +44,6 @@ function TrashIcon() {
 }
 
 export function TaskCard({ task, onStatusChange, onDelete }: TaskCardProps) {
-  // Valeur dérivée : calculée au rendu, jamais stockée dans un état.
   const overdue = isOverdue(task)
 
   function handleStatusChange(event: ChangeEvent<HTMLSelectElement>) {

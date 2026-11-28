@@ -9,10 +9,6 @@ interface PriorityStyle {
   classes: string
 }
 
-/**
- * Record<Priority, ...> : si on ajoute une priorité au type,
- * TypeScript nous oblige à compléter ce tableau. Rien n'est oublié.
- */
 const PRIORITY_STYLES: Record<Priority, PriorityStyle> = {
   LOW: {
     label: 'Basse',

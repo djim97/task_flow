@@ -1,52 +1,85 @@
 # TaskFlow Teams
 
-Kanban d'équipe en React 19 + TypeScript.
+Application Kanban d'équipe développée en React 19 et TypeScript.
 Projet fil rouge du module React, M1 Génie Logiciel, ISI (2026-2027).
 
-Trois colonnes : À faire (TODO), En cours (DOING), Terminé (DONE).
+Le board organise les tâches en trois colonnes : À faire (`TODO`), En cours
+(`DOING`) et Terminé (`DONE`). Les données sont stockées dans une API REST
+locale fournie par json-server.
+
+## Fonctionnalités
+
+- Affichage des tâches par statut, avec compteur par colonne et état vide.
+- Création d'une tâche avec validation du titre et de l'échéance.
+- Changement de statut et suppression avec confirmation.
+- Statistiques dérivées : total, tâches terminées, pourcentage d'avancement,
+  tâches en retard.
+- Recherche par titre avec debounce.
+- Chargement initial, gestion des erreurs réseau et bouton de reprise.
+- Annulation des requêtes obsolètes avec `AbortController`.
+- Interface responsive et accessibilité de base (labels, `aria-*`, focus).
 
 ## Stack technique
 
 | Outil | Version | Rôle |
 | --- | --- | --- |
-| Node.js | 24.12.0 | Exécution des outils (React Router 8 exige >= 22.22) |
+| Node.js | 24.12.0 | Exécution des outils |
 | npm | 11.6.2 | Gestionnaire de paquets |
-| Vite | 8 (template react-ts) | Serveur de dev, build de production |
+| Vite | 8 (template react-ts) | Serveur de développement et build |
 | React / React DOM | 19 | Bibliothèque de vue |
 | TypeScript | 6 (strict) | Typage statique |
-| Tailwind CSS | 4 (@tailwindcss/vite) | Style |
-| ESLint | flat config | Linting, dont react-hooks |
-| json-server | 0.17.4 | API REST locale (J3 et J5) |
-| json-server-auth | 2.1.0 | Authentification de l'API (J5) |
-| concurrently | 10 | Lance Vite et l'API en une commande |
+| Tailwind CSS | 4 (`@tailwindcss/vite`) | Style |
+| ESLint | flat config | Analyse statique, dont les règles des Hooks |
+| json-server | 0.17.4 | API REST locale |
+| json-server-auth | 2.1.0 | Authentification de l'API (jalon 5) |
+| concurrently | 10 | Exécution simultanée de Vite et de l'API |
 
-Outils ajoutés plus tard : React Router 8 (J4), TanStack Query 5 (J6),
-react-error-boundary 6 (J7), Vitest + Testing Library + MSW (J8).
+Dépendances prévues pour les jalons suivants : React Router 8 (J4),
+TanStack Query 5 (J6), react-error-boundary 6 (J7), Vitest, Testing Library
+et MSW (J8).
 
 ### Justification des choix
 
-- **React 19** : imposé par l'énoncé. Nécessaire pour les Actions,
-  `useActionState`, `useOptimistic` et `use(Context)` attendus au jalon 7.
-- **TypeScript 6 strict** : aucun `any` ni `@ts-ignore` autorisé.
-  `verbatimModuleSyntax` impose `import type` pour les imports de types,
-  `erasableSyntaxOnly` interdit les `enum`, remplacées par des unions de chaînes.
-- **Tailwind 4** : configuration en CSS via `@import "tailwindcss"` et le plugin
-  Vite officiel. Plus de `tailwind.config.js` ni de `npx tailwindcss init`.
-- **ESLint plutôt qu'Oxlint** : `eslint-plugin-react-hooks` reste la référence
-  pour les règles des Hooks et les dépendances manquantes. Le React Compiler
-  du jalon 7 s'active également via ESLint.
+- **React 19** : version imposée par l'énoncé, nécessaire pour les Actions,
+  `useActionState`, `useOptimistic` et `use(Context)` du jalon 7.
+- **TypeScript 6 strict** : aucun `any` ni `@ts-ignore`.
+  `verbatimModuleSyntax` impose `import type` pour les types et
+  `erasableSyntaxOnly` interdit les `enum`, remplacés par des unions de chaînes.
+- **Tailwind 4** : configuration en CSS avec `@import "tailwindcss"` et le
+  plugin Vite officiel, sans fichier `tailwind.config.js`.
+- **ESLint** : `eslint-plugin-react-hooks` couvre les règles des Hooks et les
+  dépendances des effets. Le React Compiler du jalon 7 s'active également par
+  ESLint.
 
-## Installation
+## Prérequis
+
+- Node.js 22.22 ou supérieur (React Router 8).
+- npm 11 ou supérieur.
+- Les ports 3001 (API) et 5173 (Vite) disponibles.
+
+## Installation et démarrage
 
 ```bash
 npm install
-cp .env.example .env.local   # ou copier le fichier à la main sous Windows
+cp .env.example .env.local
 npm run dev:all
 ```
 
-L'application est servie sur http://localhost:5173 et l'API sur
-http://localhost:3001. `dev:all` lance Vite et json-server ensemble ;
-`npm run dev` et `npm run api` les lancent séparément.
+Sous Windows PowerShell, la copie du fichier d'environnement s'effectue avec :
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+L'application est disponible sur http://localhost:5173 et l'API sur
+http://localhost:3001. La commande `dev:all` lance les deux serveurs ; ils
+peuvent aussi être démarrés séparément avec `npm run dev` et `npm run api`.
+
+Le fichier `.env.local` contient une seule variable :
+
+```bash
+VITE_API_URL=http://localhost:3001
+```
 
 ## Scripts
 
@@ -55,60 +88,82 @@ http://localhost:3001. `dev:all` lance Vite et json-server ensemble ;
 | `npm run dev` | Serveur de développement Vite |
 | `npm run api` | API json-server sur le port 3001, avec rechargement |
 | `npm run api:auth` | API json-server-auth sur le port 3001 (jalon 5) |
-| `npm run dev:all` | Vite + API en parallèle |
+| `npm run dev:all` | Vite et l'API en parallèle |
 | `npm run build` | Vérification TypeScript puis build de production |
 | `npm run lint` | Analyse ESLint |
-| `npm run preview` | Prévisualisation du build |
+| `npm run preview` | Prévisualisation du build de production |
+
+## API locale
+
+json-server expose les collections de `db.json` et attribue les identifiants
+lors des créations.
+
+| Méthode | URL | Usage |
+| --- | --- | --- |
+| `GET` | `/tasks?projectId=1&_sort=createdAt&_order=desc` | Tâches d'un projet, les plus récentes d'abord |
+| `POST` | `/tasks` | Création d'une tâche |
+| `PATCH` | `/tasks/:id` | Modification partielle, par exemple le statut |
+| `DELETE` | `/tasks/:id` | Suppression d'une tâche |
+
+Les écritures modifient `db.json`. Pour restaurer l'état initial :
+
+```bash
+cp db.seed.json db.json
+```
+
+```powershell
+Copy-Item db.seed.json db.json
+```
 
 ## Structure du projet
 
 ```
-db.json             # base json-server (modifiée à chaque écriture)
-db.seed.json        # copie de départ, à recopier sur db.json pour une démo
-routes.json         # droits de l'API json-server-auth (jalon 5)
-.env.example        # variable VITE_API_URL
+db.json                 # base json-server, modifiée à chaque écriture
+db.seed.json            # copie de référence pour restaurer la base
+routes.json             # droits de l'API json-server-auth (jalon 5)
+.env.example            # modèle du fichier .env.local
 src/
   api/
-    types.ts        # types partagés (Task, TaskStatus, Priority...)
-    http.ts         # client fetch générique + HttpError
-    tasksApi.ts     # endpoints /tasks
+    types.ts            # types partagés (Task, TaskStatus, Priority...)
+    http.ts             # client fetch générique et HttpError
+    tasksApi.ts         # endpoints de la ressource /tasks
   hooks/
-    useTasks.ts     # chargement, erreur, reload, annulation
-    useDebounce.ts  # recherche retardée
-    useDocumentTitle.ts
+    useTasks.ts         # chargement, erreur, rechargement, annulation
+    useDebounce.ts      # valeur retardée pour la recherche
+    useDocumentTitle.ts # titre de l'onglet
   components/
-    Header.tsx      # en-tête de l'application
-    Board.tsx       # branchement API, recherche et handlers
-    Column.tsx      # colonne générique, cartes passées en children
-    TaskCard.tsx    # carte d'une tâche + actions statut/suppression
-    TaskForm.tsx    # formulaire contrôlé de création, focus automatique
-    TaskStats.tsx   # statistiques dérivées
-    PriorityBadge.tsx
+    Header.tsx          # en-tête de l'application
+    Board.tsx           # orchestration, recherche et handlers
+    Column.tsx          # colonne générique, cartes en children
+    TaskCard.tsx        # carte d'une tâche et actions
+    TaskForm.tsx        # formulaire contrôlé de création
+    TaskStats.tsx       # statistiques dérivées
+    PriorityBadge.tsx   # badge de priorité
   data/
-    mockTasks.ts    # données des jalons 1 et 2, plus utilisées depuis le J3
+    mockTasks.ts        # données des jalons 1 et 2, inutilisées depuis le J3
   lib/
-    date.ts         # formatage des dates ISO
-    tasks.ts        # libellés, filtres, retard, statistiques
+    date.ts             # formatage des dates ISO
+    tasks.ts            # libellés, filtres, retard, statistiques
 docs/
-  j1-board.png      # capture du jalon 1
-  j2-board.png      # capture du jalon 2
-  j3-board.png      # capture du jalon 3
+  j1-board.png          # capture du jalon 1
+  j2-board.png          # capture du jalon 2
+  j3-board.png          # capture du jalon 3
 ```
 
 ## Jalons
 
 | Tag | Objet | État |
 | --- | --- | --- |
-| j1 | Maquette statique typée | livré (tag `j1`) |
-| j2 | Board interactif local | livré (tag `j2`) |
-| j3 | Branchement sur l'API | livré (tag `j3`) |
-| j4 | Navigation multi-pages | à venir |
-| j5 | Authentification et état global | à venir |
-| j6 | Architecture par features et TanStack Query | à venir |
-| j7 | React 19 et performance | à venir |
-| j8 | Tests et livraison | à venir |
+| `j1` | Maquette statique typée | livré |
+| `j2` | Board interactif local | livré |
+| `j3` | Branchement sur l'API | livré |
+| `j4` | Navigation multi-pages | à venir |
+| `j5` | Authentification et état global | à venir |
+| `j6` | Architecture par features et TanStack Query | à venir |
+| `j7` | React 19 et performance | à venir |
+| `j8` | Tests et livraison | à venir |
 
-Chaque jalon est livré par un tag Git :
+Chaque jalon est identifié par un tag Git :
 
 ```bash
 git tag j3
@@ -117,19 +172,19 @@ git push --tags
 
 ### J1 : maquette statique typée
 
-Objectif : poser les composants de base, sans aucun état ni interaction.
+Objectif : composants de base, sans état ni interaction.
 
 - [x] Projet Vite react-ts et Tailwind 4, premier commit poussé
 - [x] `src/api/types.ts`
-- [x] `src/data/mockTasks.ts` (8 tâches réparties sur les 3 statuts)
+- [x] `src/data/mockTasks.ts` avec 8 tâches réparties sur les 3 statuts
 - [x] Composants Header, Board, Column (avec `children`), TaskCard, PriorityBadge
-- [x] Chaque colonne filtre par statut, affiche son compteur et « Aucune tâche » si vide
-- [x] Badge « En retard » si `dueDate` est dépassée et la tâche non terminée
+- [x] Filtrage par statut, compteur par colonne et état vide « Aucune tâche »
+- [x] Badge « En retard » pour une tâche non terminée dont l'échéance est passée
 
 Critères de validation :
 
-- [x] `npm run build` sans erreur, aucun `any`
-- [x] Props typées par interface, `key = id`
+- [x] `npm run build` sans erreur et aucun `any`
+- [x] Props typées par interface et `key = id`
 - [x] Capture d'écran dans ce README
 
 ### J2 : board interactif local
@@ -137,115 +192,112 @@ Critères de validation :
 Objectif : rendre le board interactif avec un état local immuable.
 
 - [x] Tâches dans un `useState<Task[]>` du `Board` (état remonté)
-- [x] `TaskForm` contrôlé : titre ≥ 3 caractères, priorité, description, échéance non passée
-- [x] Changement de statut et suppression (après confirmation)
-- [x] `TaskStats` : total, terminées, % d'avancement, en retard
-- [x] Recherche par titre, insensible à la casse
+- [x] `TaskForm` contrôlé : titre de 3 caractères minimum, priorité,
+      description, échéance non passée
+- [x] Changement de statut et suppression après confirmation
+- [x] `TaskStats` : total, terminées, pourcentage d'avancement, retards
+- [x] Recherche par titre insensible à la casse
 
 Critères de validation :
 
 - [x] Aucune mutation d'état (`map`, `filter`, spread uniquement)
-- [x] Statistiques et liste filtrée dérivées (aucun `useState` ni `useEffect` pour elles)
+- [x] Statistiques et liste filtrée dérivées, sans `useState` ni `useEffect`
 - [x] Callbacks nommés `onCreate`, `onStatusChange`, `onDelete`
 
 ### J3 : branchement sur l'API
 
-Objectif : remplacer `mockTasks` par une vraie API REST locale (json-server).
+Objectif : remplacer `mockTasks` par une API REST locale.
 
 - [x] `.env.local` avec `VITE_API_URL`, typé dans `src/env.d.ts`
-- [x] Scripts `api`, `api:auth`, `dev:all` (concurrently)
-- [x] `src/api/http.ts` : client générique `apiGet` / `apiPost` / `apiPatch` /
-      `apiDelete` + classe `HttpError`
+- [x] Scripts `api`, `api:auth` et `dev:all`
+- [x] `src/api/http.ts` : client `apiGet`, `apiPost`, `apiPatch`, `apiDelete`
+      et classe `HttpError`
 - [x] `src/api/tasksApi.ts` : `getTasksByProject`, `createTask`,
       `updateTaskStatus`, `deleteTask`
-- [x] `useTasks(projectId)` : `tasks`, `loading`, `error`, `reload` et annulation
-      par `AbortController`
-- [x] Création, changement de statut et suppression : appel API puis rechargement
+- [x] `useTasks(projectId)` : `tasks`, `loading`, `error`, `reload` et
+      annulation par `AbortController`
+- [x] Création, changement de statut et suppression : appel API puis
+      rechargement
 - [x] Écran de chargement et bandeau d'erreur avec bouton « Réessayer »
-- [x] `useDocumentTitle` : l'onglet affiche « Projet 1 · TaskFlow Teams »
+- [x] `useDocumentTitle` : titre « Projet 1 · TaskFlow Teams »
 - [x] Recherche avec `useDebounce` (300 ms)
 - [x] Focus automatique du champ titre avec `useRef`
 
 Critères de validation :
 
-- [x] Aucun `fetch` dans un composant : tout passe par `tasksApi` et `useTasks`
-- [x] Chargement et erreur visibles (vérifié en arrêtant json-server)
+- [x] Aucun `fetch` dans un composant
+- [x] Chargement et erreur visibles, vérifiés en arrêtant json-server
 - [x] Une requête obsolète est annulée et n'écrase pas la dernière
 - [x] `npm run build` et `npm run lint` sans erreur
 
 ## Captures d'écran
 
-### J1 - maquette statique
+### J1 : maquette statique
 
 ![Board TaskFlow Teams au jalon 1](docs/j1-board.png)
 
-Les compteurs (4 / 2 / 2), le badge « En retard » des tâches non terminées
-et l'échéance en rouge sont calculés au rendu à partir de `mockTasks`.
+Les compteurs (4 / 2 / 2), le badge « En retard » et l'échéance en rouge sont
+calculés au rendu à partir de `mockTasks`.
 
-### J2 - board interactif
+### J2 : board interactif
 
 ![Board TaskFlow Teams au jalon 2](docs/j2-board.png)
 
-Le même board, avec en plus : formulaire de création, statistiques dérivées
-(8 tâches, 2 terminées, 25 %, 3 en retard), recherche et actions par carte.
+Le board intègre le formulaire de création, les statistiques dérivées
+(8 tâches, 2 terminées, 25 %), la recherche et les actions par carte.
 
-### J3 - board branché sur l'API
+### J3 : board branché sur l'API
 
 ![Board TaskFlow Teams au jalon 3](docs/j3-board.png)
 
-Les 8 tâches viennent maintenant de json-server (`http://localhost:3001`).
-Les écritures passent par `POST`, `PATCH` et `DELETE`, puis la liste est
-rechargée. Le badge de l'en-tête indique « API json-server ».
+Les 8 tâches proviennent de json-server. Les écritures utilisent `POST`,
+`PATCH` et `DELETE`, puis la liste est rechargée. L'en-tête affiche le badge
+« API json-server ».
 
 ## Modèle de données
 
-Les types partagés vivent dans `src/api/types.ts`. Les dates sont des chaînes
-ISO, un champ absent vaut `null`.
+Les types partagés se trouvent dans `src/api/types.ts`. Les dates sont des
+chaînes ISO et un champ absent vaut `null`.
 
 | Ressource | Champs principaux |
 | --- | --- |
-| users | id, name, email, password |
-| projects | id, name, description, ownerId |
-| memberships | id, projectId, userId |
-| tasks | id, projectId, title, description, status, priority, assigneeId, dueDate, createdAt |
-| comments | id, taskId, userId, body, createdAt |
+| `users` | id, name, email, password |
+| `projects` | id, name, description, ownerId |
+| `memberships` | id, projectId, userId |
+| `tasks` | id, projectId, title, description, status, priority, assigneeId, dueDate, createdAt |
+| `comments` | id, taskId, userId, body, createdAt |
 
 ## Comptes de test
 
-Créés dans `db.json`, avec le mot de passe `Passer123!` (haché avec bcrypt).
-Ils serviront au jalon 5, quand json-server-auth sera branché.
+Les comptes sont définis dans `db.json` avec le mot de passe `Passer123!`,
+haché avec bcrypt. Ils seront utilisés au jalon 5 avec json-server-auth.
 
 | Utilisateur | Email | Projet 1 | Projet 2 |
 | --- | --- | --- | --- |
 | Awa Diop | awa@taskflow.test | propriétaire | membre |
 | Moussa Fall | moussa@taskflow.test | membre | propriétaire |
-| Fatou Ndiaye | fatou@taskflow.test | membre | - |
+| Fatou Ndiaye | fatou@taskflow.test | membre | non membre |
 
-## Notes et décisions
+## Décisions d'architecture
 
-Journal des décisions d'architecture, à remplir au fil des séances.
-
-- J1 : données mockées dans `src/data`, aucun état. L'état sera remonté dans
-  `Board` au jalon 2.
-- J2 : `Board` est la seule source de vérité (`useState<Task[]>`). Toutes les
-  mises à jour passent par la forme fonctionnelle `setTasks((current) => ...)` :
-  tableau immuable, aucun `push` ni mutation en place.
-- J2 : les statistiques (`computeStats`) et la liste recherchée (`visibleTasks`)
-  sont calculées au rendu. Aucun état ni effet pour des valeurs dérivées.
-- J2 : la confirmation de suppression vit dans `handleDelete` (Board), pas dans
-  `TaskCard` : la carte reste un composant de présentation, testable au J8.
-- J2 : la recherche filtre les colonnes mais pas les statistiques : celles-ci
-  décrivent tout le projet, pas le résultat d'une recherche.
-- J2 : les gardes `isTaskStatus` / `isPriority` remplacent les casts `as` sur
-  les valeurs des `<select>`.
-- J3 : `useTasks` est le seul endroit qui appelle l'API de lecture. `Board`
-  reste le chef d'orchestre : il appelle `tasksApi` puis `reload()`.
-- J3 : `http.ts` ne connaît que le transport (URL, JSON, erreurs). `tasksApi.ts`
-  ne connaît que les routes `/tasks`. Un composant ne voit jamais `fetch`.
-- J3 : `AbortController` est stocké dans un `useRef` : annuler la requête
-  précédente ne doit pas provoquer de rendu.
-- J3 : `loading` ne repasse à `true` que lors d'un `reload()` explicite, pas
-  dans l'effet de montage. Cela évite un `setState` synchrone dans l'effet et
-  un clignotement au premier rendu.
-- J3 : `db.seed.json` garde l'état de départ. Après une démo qui écrit dans
-  `db.json`, on recopie le seed pour repartir propre.
+- **J1** : données mockées dans `src/data`, sans état. L'état est remonté dans
+  `Board` au jalon suivant.
+- **J2** : `Board` est la seule source de vérité. Les mises à jour utilisent la
+  forme fonctionnelle `setTasks((current) => ...)` et restent immuables.
+- **J2** : les statistiques et la liste filtrée sont calculées au rendu, sans
+  état ni effet dédiés.
+- **J2** : la confirmation de suppression réside dans `Board`. `TaskCard`
+  reste un composant de présentation, testable au jalon 8.
+- **J2** : la recherche filtre les colonnes mais pas les statistiques, qui
+  décrivent l'ensemble du projet.
+- **J2** : les gardes `isTaskStatus` et `isPriority` remplacent les casts `as`
+  sur les valeurs des `<select>`.
+- **J3** : `http.ts` gère le transport, `tasksApi.ts` les routes, `useTasks`
+  l'état serveur et `Board` l'orchestration. Aucun composant n'appelle `fetch`.
+- **J3** : l'`AbortController` est conservé dans un `useRef`, afin que
+  l'annulation d'une requête ne provoque pas de rendu.
+- **J3** : `loading` ne repasse à `true` que lors d'un `reload()` explicite.
+  Le chargement initial passe par `load`, sans `setState` synchrone dans
+  l'effet de montage.
+- **J3** : `db.seed.json` conserve l'état de référence. `db.json` peut être
+  restauré après une démonstration.

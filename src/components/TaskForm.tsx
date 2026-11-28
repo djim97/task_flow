@@ -33,10 +33,8 @@ export function TaskForm({ onCreate }: TaskFormProps) {
   const [dueDate, setDueDate] = useState('')
   const [errors, setErrors] = useState<FormErrors>({})
 
-  // useRef donne un accès direct au champ, sans provoquer de rendu.
   const titleRef = useRef<HTMLInputElement>(null)
 
-  // Au montage du formulaire, le curseur est déjà dans le champ titre.
   useEffect(() => {
     titleRef.current?.focus()
   }, [])
