@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { Priority, TaskDraft } from '../api/types'
 import { toISODate } from '../lib/date'
 import { isPriority } from '../lib/tasks'
@@ -32,6 +32,14 @@ export function TaskForm({ onCreate }: TaskFormProps) {
   const [priority, setPriority] = useState<Priority>('MEDIUM')
   const [dueDate, setDueDate] = useState('')
   const [errors, setErrors] = useState<FormErrors>({})
+
+  // useRef donne un accès direct au champ, sans provoquer de rendu.
+  const titleRef = useRef<HTMLInputElement>(null)
+
+  // Au montage du formulaire, le curseur est déjà dans le champ titre.
+  useEffect(() => {
+    titleRef.current?.focus()
+  }, [])
 
   const today = toISODate(new Date())
 
@@ -95,6 +103,7 @@ export function TaskForm({ onCreate }: TaskFormProps) {
           </label>
           <input
             id="task-title"
+            ref={titleRef}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Ex. Brancher le formulaire sur l'API"

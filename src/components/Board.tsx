@@ -1,11 +1,17 @@
 import { useState } from 'react'
-import type { Task, TaskDraft, TaskStatus } from '../api/types'
-import { mockTasks } from '../data/mockTasks'
+import type { TaskDraft, TaskStatus } from '../api/types'
+import { createTask, deleteTask, updateTaskStatus } from '../api/tasksApi'
+import { useDebounce } from '../hooks/useDebounce'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useTasks } from '../hooks/useTasks'
 import { STATUS_ORDER, tasksByStatus } from '../lib/tasks'
 import { Column } from './Column'
 import { TaskCard } from './TaskCard'
 import { TaskForm } from './TaskForm'
 import { TaskStats } from './TaskStats'
+
+/** Projet affiché pour l'instant ; le routeur (J4) le lira dans l'URL. */
+const PROJECT_ID = 1
 
 function SearchIcon() {
   return (
@@ -25,41 +31,51 @@ function SearchIcon() {
 }
 
 export function Board() {
-  // Source de vérité unique du board : la liste des tâches.
-  const [tasks, setTasks] = useState<Task[]>(mockTasks)
+  // Toutes les données viennent du hook : plus de mockTasks, plus de setTasks.
+  const { tasks, loading, error, reload } = useTasks(PROJECT_ID)
   const [query, setQuery] = useState('')
+  const debouncedQuery = useDebounce(query, 300)
+  const [actionError, setActionError] = useState<string | null>(null)
 
-  function handleCreate(draft: TaskDraft) {
-    setTasks((current) => {
-      const nextId = Math.max(0, ...current.map((task) => task.id)) + 1
-      const newTask: Task = {
-        ...draft,
-        id: nextId,
-        projectId: 1,
-        status: 'TODO',
-        assigneeId: null,
-        createdAt: new Date().toISOString(),
-      }
-      return [...current, newTask]
-    })
+  useDocumentTitle('Projet 1')
+
+  async function handleCreate(draft: TaskDraft) {
+    setActionError(null)
+    try {
+      await createTask(PROJECT_ID, draft)
+      await reload()
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : 'Création impossible.')
+    }
   }
 
-  function handleStatusChange(id: number, status: TaskStatus) {
-    setTasks((current) =>
-      current.map((task) => (task.id === id ? { ...task, status } : task)),
-    )
+  async function handleStatusChange(id: number, status: TaskStatus) {
+    setActionError(null)
+    try {
+      await updateTaskStatus(id, status)
+      await reload()
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : 'Mise à jour impossible.')
+    }
   }
 
-  function handleDelete(id: number) {
+  async function handleDelete(id: number) {
     if (!window.confirm('Supprimer cette tâche ?')) {
       return
     }
-    setTasks((current) => current.filter((task) => task.id !== id))
+
+    setActionError(null)
+    try {
+      await deleteTask(id)
+      await reload()
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : 'Suppression impossible.')
+    }
   }
 
-  // Liste dérivée : recalculée à chaque rendu, jamais stockée dans un état.
+  // Liste dérivée : recalculée au rendu, à partir de la recherche retardée.
   const visibleTasks = tasks.filter((task) =>
-    task.title.toLowerCase().includes(query.trim().toLowerCase()),
+    task.title.toLowerCase().includes(debouncedQuery.trim().toLowerCase()),
   )
 
   return (
@@ -86,6 +102,46 @@ export function Board() {
           />
         </label>
       </div>
+
+      {loading && tasks.length === 0 && (
+        <p
+          role="status"
+          className="rounded-xl border border-slate-200 bg-white p-6 text-sm font-medium text-slate-500"
+        >
+          Chargement des tâches…
+        </p>
+      )}
+
+      {error !== null && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4"
+        >
+          <div>
+            <p className="text-sm font-semibold text-red-800">API injoignable</p>
+            <p className="mt-0.5 text-xs text-red-700">{error}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void reload()}
+            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+          >
+            Réessayer
+          </button>
+        </div>
+      )}
+
+      {actionError !== null && (
+        <p role="alert" className="text-xs font-medium text-red-600">
+          {actionError}
+        </p>
+      )}
+
+      {loading && tasks.length > 0 && (
+        <p role="status" className="text-xs text-slate-500">
+          Mise à jour…
+        </p>
+      )}
 
       <TaskStats tasks={tasks} />
       <TaskForm onCreate={handleCreate} />
