@@ -1,16 +1,30 @@
 import { useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import type { TaskDraft, TaskStatus } from '../api/types'
 import { createTask, deleteTask, updateTaskStatus } from '../api/tasksApi'
 import { useDebounce } from '../hooks/useDebounce'
-import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useTasks } from '../hooks/useTasks'
-import { STATUS_ORDER, tasksByStatus } from '../lib/tasks'
+import { STATUS_LABELS, STATUS_ORDER, isTaskStatus, tasksByStatus } from '../lib/tasks'
 import { Column } from './Column'
 import { TaskCard } from './TaskCard'
 import { TaskForm } from './TaskForm'
 import { TaskStats } from './TaskStats'
 
-const PROJECT_ID = 1
+interface BoardProps {
+  projectId: number
+}
+
+interface StatusFilterOption {
+  value: TaskStatus | 'ALL'
+  label: string
+}
+
+const STATUS_FILTERS: readonly StatusFilterOption[] = [
+  { value: 'ALL', label: 'Toutes' },
+  { value: 'TODO', label: STATUS_LABELS.TODO },
+  { value: 'DOING', label: STATUS_LABELS.DOING },
+  { value: 'DONE', label: STATUS_LABELS.DONE },
+]
 
 function SearchIcon() {
   return (
@@ -29,18 +43,41 @@ function SearchIcon() {
   )
 }
 
-export function Board() {
-  const { tasks, loading, error, reload } = useTasks(PROJECT_ID)
-  const [query, setQuery] = useState('')
-  const debouncedQuery = useDebounce(query, 300)
+export function Board({ projectId }: BoardProps) {
+  const { tasks, loading, error, reload } = useTasks(projectId)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { search } = useLocation()
   const [actionError, setActionError] = useState<string | null>(null)
 
-  useDocumentTitle('Projet 1')
+  const statusParam = searchParams.get('status')
+  const statusFilter: TaskStatus | 'ALL' =
+    statusParam !== null && isTaskStatus(statusParam) ? statusParam : 'ALL'
+  const query = searchParams.get('q') ?? ''
+  const debouncedQuery = useDebounce(query, 300)
+
+  function updateParam(key: string, value: string) {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (value === '') {
+          next.delete(key)
+        } else {
+          next.set(key, value)
+        }
+        return next
+      },
+      { replace: true },
+    )
+  }
+
+  function resetFilters() {
+    setSearchParams({}, { replace: true })
+  }
 
   async function handleCreate(draft: TaskDraft) {
     setActionError(null)
     try {
-      await createTask(PROJECT_ID, draft)
+      await createTask(projectId, draft)
       await reload()
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : 'Création impossible.')
@@ -53,7 +90,9 @@ export function Board() {
       await updateTaskStatus(id, status)
       await reload()
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : 'Mise à jour impossible.')
+      setActionError(
+        cause instanceof Error ? cause.message : 'Mise à jour impossible.',
+      )
     }
   }
 
@@ -67,13 +106,24 @@ export function Board() {
       await deleteTask(id)
       await reload()
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : 'Suppression impossible.')
+      setActionError(
+        cause instanceof Error ? cause.message : 'Suppression impossible.',
+      )
     }
   }
 
-  const visibleTasks = tasks.filter((task) =>
-    task.title.toLowerCase().includes(debouncedQuery.trim().toLowerCase()),
-  )
+  const normalizedQuery = debouncedQuery.trim().toLowerCase()
+  const visibleTasks = tasks.filter((task) => {
+    if (statusFilter !== 'ALL' && task.status !== statusFilter) {
+      return false
+    }
+    return (
+      normalizedQuery === '' ||
+      task.title.toLowerCase().includes(normalizedQuery)
+    )
+  })
+
+  const filtersActive = statusFilter !== 'ALL' || query !== ''
 
   return (
     <section aria-labelledby="board-title" className="flex flex-col gap-4">
@@ -87,17 +137,56 @@ export function Board() {
           </h2>
         </div>
 
-        <label className="relative block w-full sm:w-64">
-          <span className="sr-only">Rechercher une tâche</span>
-          <SearchIcon />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Rechercher une tâche…"
-            className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-          />
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Filtrer par statut"
+            className="flex rounded-lg border border-slate-200 bg-white p-1 shadow-xs"
+          >
+            {STATUS_FILTERS.map((option) => {
+              const isActive = statusFilter === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() =>
+                    updateParam('status', option.value === 'ALL' ? '' : option.value)
+                  }
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                    isActive
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+
+          <label className="relative block w-full sm:w-64">
+            <span className="sr-only">Rechercher une tâche</span>
+            <SearchIcon />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => updateParam('q', event.target.value)}
+              placeholder="Rechercher une tâche."
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            />
+          </label>
+
+          {filtersActive && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            >
+              Réinitialiser
+            </button>
+          )}
+        </div>
       </div>
 
       {loading && tasks.length === 0 && (
@@ -105,7 +194,7 @@ export function Board() {
           role="status"
           className="rounded-xl border border-slate-200 bg-white p-6 text-sm font-medium text-slate-500"
         >
-          Chargement des tâches…
+          Chargement des tâches.
         </p>
       )}
 
@@ -136,12 +225,21 @@ export function Board() {
 
       {loading && tasks.length > 0 && (
         <p role="status" className="text-xs text-slate-500">
-          Mise à jour…
+          Mise à jour.
         </p>
       )}
 
       <TaskStats tasks={tasks} />
       <TaskForm onCreate={handleCreate} />
+
+      {tasks.length > 0 && visibleTasks.length === 0 && (
+        <p
+          role="status"
+          className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500"
+        >
+          Aucune tâche ne correspond aux filtres.
+        </p>
+      )}
 
       <div className="grid gap-3 md:grid-cols-3">
         {STATUS_ORDER.map((status) => (
@@ -150,6 +248,7 @@ export function Board() {
               <TaskCard
                 key={task.id}
                 task={task}
+                detailHref={`/projects/${projectId}/tasks/${task.id}${search}`}
                 onStatusChange={handleStatusChange}
                 onDelete={handleDelete}
               />

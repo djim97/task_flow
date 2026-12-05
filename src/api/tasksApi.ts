@@ -11,6 +11,10 @@ export function getTasksByProject(
   )
 }
 
+export function getTaskById(id: number, signal?: AbortSignal): Promise<Task> {
+  return apiGet<Task>(`/tasks/${id}`, signal)
+}
+
 export function createTask(projectId: number, draft: TaskDraft): Promise<Task> {
   const task: Omit<Task, 'id'> = {
     ...draft,

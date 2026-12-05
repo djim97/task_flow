@@ -33,6 +33,11 @@ export interface Membership {
   id: number
   projectId: number
   userId: number
+  role: Role
+}
+
+export interface MembershipWithProject extends Membership {
+  project: Project
 }
 
 export interface Comment {
@@ -41,4 +46,8 @@ export interface Comment {
   userId: number
   body: string
   createdAt: string
+}
+
+export interface CommentWithUser extends Comment {
+  user: User
 }

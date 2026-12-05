@@ -14,7 +14,11 @@ locale fournie par json-server.
 - Changement de statut et suppression avec confirmation.
 - Statistiques dérivées : total, tâches terminées, pourcentage d'avancement,
   tâches en retard.
-- Recherche par titre avec debounce.
+- Recherche par titre avec debounce, synchronisée avec l'URL.
+- Navigation multi-pages : liste des projets, board d'un projet, à propos, 404.
+- Filtres de statut et de recherche conservés dans l'URL et partageables.
+- Panneau de détail d'une tâche avec ses commentaires, accessible par URL.
+- Page d'erreur de route et validation des identifiants de projet.
 - Chargement initial, gestion des erreurs réseau et bouton de reprise.
 - Annulation des requêtes obsolètes avec `AbortController`.
 - Interface responsive et accessibilité de base (labels, `aria-*`, focus).
@@ -29,14 +33,14 @@ locale fournie par json-server.
 | React / React DOM | 19 | Bibliothèque de vue |
 | TypeScript | 6 (strict) | Typage statique |
 | Tailwind CSS | 4 (`@tailwindcss/vite`) | Style |
+| React Router | 8 | Routage en mode data |
 | ESLint | flat config | Analyse statique, dont les règles des Hooks |
 | json-server | 0.17.4 | API REST locale |
 | json-server-auth | 2.1.0 | Authentification de l'API (jalon 5) |
 | concurrently | 10 | Exécution simultanée de Vite et de l'API |
 
-Dépendances prévues pour les jalons suivants : React Router 8 (J4),
-TanStack Query 5 (J6), react-error-boundary 6 (J7), Vitest, Testing Library
-et MSW (J8).
+Dépendances prévues pour les jalons suivants : TanStack Query 5 (J6),
+react-error-boundary 6 (J7), Vitest, Testing Library et MSW (J8).
 
 ### Justification des choix
 
@@ -100,7 +104,11 @@ lors des créations.
 
 | Méthode | URL | Usage |
 | --- | --- | --- |
+| `GET` | `/memberships?userId=1&_expand=project` | Projets d'un utilisateur, avec son rôle |
+| `GET` | `/projects/:id` | Détail d'un projet |
 | `GET` | `/tasks?projectId=1&_sort=createdAt&_order=desc` | Tâches d'un projet, les plus récentes d'abord |
+| `GET` | `/tasks/:id` | Détail d'une tâche |
+| `GET` | `/comments?taskId=3&_expand=user` | Commentaires d'une tâche avec leur auteur |
 | `POST` | `/tasks` | Création d'une tâche |
 | `PATCH` | `/tasks/:id` | Modification partielle, par exemple le statut |
 | `DELETE` | `/tasks/:id` | Suppression d'une tâche |
@@ -127,15 +135,29 @@ src/
     types.ts            # types partagés (Task, TaskStatus, Priority...)
     http.ts             # client fetch générique et HttpError
     tasksApi.ts         # endpoints de la ressource /tasks
+    projectsApi.ts      # endpoints /memberships et /projects
+    commentsApi.ts      # endpoint /comments
+  app/
+    router.tsx          # createBrowserRouter et arbre des routes
+    AppLayout.tsx       # en-tête, navigation et Outlet
   hooks/
     useTasks.ts         # chargement, erreur, rechargement, annulation
+    useProject.ts       # détail d'un projet et état 404
+    useTaskDetail.ts    # tâche et commentaires
+    useMemberships.ts   # projets de l'utilisateur et rôle
     useDebounce.ts      # valeur retardée pour la recherche
     useDocumentTitle.ts # titre de l'onglet
+  pages/
+    ProjectsPage.tsx    # liste des projets
+    BoardPage.tsx       # validation du projet et board
+    AboutPage.tsx       # présentation et jalons
+    NotFoundPage.tsx    # page 404
+    ErrorPage.tsx       # errorElement du routeur
   components/
-    Header.tsx          # en-tête de l'application
-    Board.tsx           # orchestration, recherche et handlers
+    Board.tsx           # orchestration, filtres et handlers
     Column.tsx          # colonne générique, cartes en children
-    TaskCard.tsx        # carte d'une tâche et actions
+    TaskCard.tsx        # carte d'une tâche et lien de détail
+    TaskDetailPanel.tsx # panneau de détail et commentaires
     TaskForm.tsx        # formulaire contrôlé de création
     TaskStats.tsx       # statistiques dérivées
     PriorityBadge.tsx   # badge de priorité
@@ -143,11 +165,14 @@ src/
     mockTasks.ts        # données des jalons 1 et 2, inutilisées depuis le J3
   lib/
     date.ts             # formatage des dates ISO
+    params.ts           # validation des identifiants d'URL
     tasks.ts            # libellés, filtres, retard, statistiques
 docs/
   j1-board.png          # capture du jalon 1
   j2-board.png          # capture du jalon 2
   j3-board.png          # capture du jalon 3
+  j4-projects.png       # liste des projets au jalon 4
+  j4-detail.png         # panneau de détail au jalon 4
 ```
 
 ## Jalons
@@ -157,7 +182,7 @@ docs/
 | `j1` | Maquette statique typée | livré |
 | `j2` | Board interactif local | livré |
 | `j3` | Branchement sur l'API | livré |
-| `j4` | Navigation multi-pages | à venir |
+| `j4` | Navigation multi-pages | livré |
 | `j5` | Authentification et état global | à venir |
 | `j6` | Architecture par features et TanStack Query | à venir |
 | `j7` | React 19 et performance | à venir |
@@ -166,7 +191,7 @@ docs/
 Chaque jalon est identifié par un tag Git :
 
 ```bash
-git tag j3
+git tag j4
 git push --tags
 ```
 
@@ -230,6 +255,26 @@ Critères de validation :
 - [x] Une requête obsolète est annulée et n'écrase pas la dernière
 - [x] `npm run build` et `npm run lint` sans erreur
 
+### J4 : navigation multi-pages
+
+Objectif : structurer l'application en pages avec React Router.
+
+- [x] `src/app/router.tsx` : `createBrowserRouter` et `errorElement` sur le layout
+- [x] `AppLayout` avec `NavLink` et `Outlet`
+- [x] Pages `/projects`, `/projects/:projectId`, `/about` et 404
+- [x] Validation de `:projectId` : identifiant invalide ou inconnu renvoyé vers la page 404
+- [x] Filtres `status` et `q` dans l'URL avec `useSearchParams`
+- [x] Route imbriquée `tasks/:taskId` : panneau de détail avec les commentaires
+- [x] Liste des projets de l'utilisateur avec son rôle
+- [x] `useDocumentTitle` adapté à chaque page
+
+Critères de validation :
+
+- [x] Un F5 conserve la page et les filtres
+- [x] Le bouton Retour du navigateur fonctionne
+- [x] L'URL de détail est partageable
+- [x] `npm run build` et `npm run lint` sans erreur
+
 ## Captures d'écran
 
 ### J1 : maquette statique
@@ -254,6 +299,18 @@ Les 8 tâches proviennent de json-server. Les écritures utilisent `POST`,
 `PATCH` et `DELETE`, puis la liste est rechargée. L'en-tête affiche le badge
 « API json-server ».
 
+### J4 : navigation multi-pages
+
+![Liste des projets au jalon 4](docs/j4-projects.png)
+
+La page projets liste les projets de l'utilisateur avec son rôle. Chaque
+carte ouvre le board correspondant.
+
+![Panneau de détail au jalon 4](docs/j4-detail.png)
+
+Le board conserve les filtres `status` et `q` dans l'URL. La route imbriquée
+`tasks/:taskId` affiche le panneau de détail et les commentaires de la tâche.
+
 ## Modèle de données
 
 Les types partagés se trouvent dans `src/api/types.ts`. Les dates sont des
@@ -263,7 +320,7 @@ chaînes ISO et un champ absent vaut `null`.
 | --- | --- |
 | `users` | id, name, email, password |
 | `projects` | id, name, description, ownerId |
-| `memberships` | id, projectId, userId |
+| `memberships` | id, projectId, userId, role |
 | `tasks` | id, projectId, title, description, status, priority, assigneeId, dueDate, createdAt |
 | `comments` | id, taskId, userId, body, createdAt |
 
@@ -301,3 +358,16 @@ haché avec bcrypt. Ils seront utilisés au jalon 5 avec json-server-auth.
   l'effet de montage.
 - **J3** : `db.seed.json` conserve l'état de référence. `db.json` peut être
   restauré après une démonstration.
+- **J4** : routage en mode data avec `createBrowserRouter` et un layout unique
+  (`AppLayout`) qui porte l'en-tête, la navigation et l'`Outlet`.
+- **J4** : les filtres `status` et `q` vivent dans l'URL via `useSearchParams`.
+  L'URL est la source de vérité, ce qui rend le partage et le rafraîchissement
+  fiables ; la recherche reste retardée par `useDebounce` avant filtrage.
+- **J4** : le panneau de détail est une route imbriquée (`tasks/:taskId`) rendue
+  par un `Outlet`, ce qui conserve le board en arrière-plan et rend l'URL
+  partageable.
+- **J4** : les identifiants sont validés par `parseId` avant tout appel API.
+  Un identifiant invalide affiche la page 404 ; un identifiant inconnu est
+  détecté par le statut HTTP 404.
+- **J4** : en l'absence d'authentification (J5), la liste des projets utilise
+  l'utilisateur de démonstration `DEMO_USER_ID = 1` (Awa Diop).

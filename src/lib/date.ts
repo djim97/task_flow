@@ -14,3 +14,13 @@ export function formatDueDate(isoDate: string): string {
     year: 'numeric',
   }).format(date)
 }
+
+export function formatDateTime(isoDate: string): string {
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(isoDate))
+}

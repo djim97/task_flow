@@ -1,4 +1,5 @@
 import type { ChangeEvent } from 'react'
+import { Link } from 'react-router'
 import type { Task, TaskStatus } from '../api/types'
 import { formatDueDate } from '../lib/date'
 import { isOverdue, isTaskStatus, STATUS_LABELS, STATUS_ORDER } from '../lib/tasks'
@@ -6,6 +7,7 @@ import { PriorityBadge } from './PriorityBadge'
 
 interface TaskCardProps {
   task: Task
+  detailHref: string
   onStatusChange: (id: number, status: TaskStatus) => void
   onDelete: (id: number) => void
 }
@@ -43,7 +45,12 @@ function TrashIcon() {
   )
 }
 
-export function TaskCard({ task, onStatusChange, onDelete }: TaskCardProps) {
+export function TaskCard({
+  task,
+  detailHref,
+  onStatusChange,
+  onDelete,
+}: TaskCardProps) {
   const overdue = isOverdue(task)
 
   function handleStatusChange(event: ChangeEvent<HTMLSelectElement>) {
@@ -66,7 +73,12 @@ export function TaskCard({ task, onStatusChange, onDelete }: TaskCardProps) {
       </div>
 
       <h3 className="mt-2 line-clamp-2 text-sm leading-snug font-semibold text-slate-900">
-        {task.title}
+        <Link
+          to={detailHref}
+          className="transition hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        >
+          {task.title}
+        </Link>
       </h3>
 
       {task.description !== '' && (
