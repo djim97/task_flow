@@ -22,23 +22,26 @@ export function Column({ status, children }: ColumnProps) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-2 rounded-2xl border border-slate-200/80 bg-slate-100/70 p-2.5"
+      className="flex flex-col gap-2 rounded-2xl border border-slate-200/80 bg-slate-100/70 p-2.5 dark:border-slate-800 dark:bg-slate-900"
     >
       <header className="flex items-center gap-2 px-1 py-1">
         <span aria-hidden="true" className={`size-2 rounded-full ${DOT_CLASSES[status]}`} />
-        <h2 id={headingId} className="text-sm font-semibold text-slate-700">
+        <h2
+          id={headingId}
+          className="text-sm font-semibold text-slate-700 dark:text-slate-200"
+        >
           {title}
         </h2>
         <span
           aria-label={countLabel}
-          className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 ring-inset"
+          className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 ring-inset dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
         >
           {count}
         </span>
       </header>
 
       {count === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 px-3 py-10 text-center text-xs text-slate-400">
+        <p className="rounded-xl border border-dashed border-slate-300 px-3 py-10 text-center text-xs text-slate-400 dark:border-slate-700 dark:text-slate-500">
           Aucune tâche
         </p>
       ) : (

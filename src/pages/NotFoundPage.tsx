@@ -5,14 +5,17 @@ export function NotFoundPage() {
   useDocumentTitle('Page introuvable')
 
   return (
-    <section className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-      <p aria-hidden="true" className="text-5xl font-black tracking-tight text-slate-200">
+    <section className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <p
+        aria-hidden="true"
+        className="text-5xl font-black tracking-tight text-slate-200 dark:text-slate-700"
+      >
         404
       </p>
-      <h1 className="mt-2 text-xl font-bold tracking-tight text-slate-900">
+      <h1 className="mt-2 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
         Page introuvable
       </h1>
-      <p className="mt-2 text-sm leading-relaxed text-slate-500">
+      <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
         La page demandée n'existe pas, ou l'identifiant du projet est invalide.
       </p>
       <Link

@@ -1,5 +1,16 @@
 const API_URL = import.meta.env.VITE_API_URL
 
+let authToken: string | null = null
+let unauthorizedHandler: (() => void) | null = null
+
+export function setAuthToken(token: string | null) {
+  authToken = token
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler
+}
+
 export class HttpError extends Error {
   readonly status: number
 
@@ -11,25 +22,34 @@ export class HttpError extends Error {
 }
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  }
+  if (authToken !== null) {
+    headers.Authorization = `Bearer ${authToken}`
+  }
+
   let response: Response
 
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      ...init,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    response = await fetch(`${API_URL}${path}`, { ...init, headers })
   } catch {
     throw new HttpError(
       0,
-      'Impossible de joindre le serveur. Vérifiez que « npm run api » est lancé.',
+      'Impossible de joindre le serveur. Vérifiez que « npm run dev:all » est lancé.',
     )
   }
 
+  if (response.status === 401) {
+    unauthorizedHandler?.()
+  }
+
   if (!response.ok) {
-    throw new HttpError(
-      response.status,
-      `La requête a échoué (HTTP ${response.status}).`,
-    )
+    const message =
+      response.status === 401
+        ? 'Votre session a expiré. Reconnectez-vous.'
+        : `La requête a échoué (HTTP ${response.status}).`
+    throw new HttpError(response.status, message)
   }
 
   return response

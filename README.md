@@ -9,6 +9,12 @@ locale fournie par json-server.
 
 ## Fonctionnalités
 
+- Connexion et déconnexion avec un jeton JWT conservé après un F5.
+- Routes protégées avec retour à la page demandée après connexion.
+- Projets de l'utilisateur connecté, avec son rôle dans chacun.
+- Suppression d'une tâche réservée au propriétaire du projet.
+- Thème clair ou sombre, conservé entre les sessions.
+- Déconnexion automatique si le jeton est absent, invalide ou expiré.
 - Affichage des tâches par statut, avec compteur par colonne et état vide.
 - Création d'une tâche avec validation du titre et de l'échéance.
 - Changement de statut et suppression avec confirmation.
@@ -76,8 +82,9 @@ Copy-Item .env.example .env.local
 ```
 
 L'application est disponible sur http://localhost:5173 et l'API sur
-http://localhost:3001. La commande `dev:all` lance les deux serveurs ; ils
-peuvent aussi être démarrés séparément avec `npm run dev` et `npm run api`.
+http://localhost:3001. Depuis le jalon 5, `dev:all` lance Vite et
+`api:auth`. Les serveurs peuvent aussi être démarrés séparément avec
+`npm run dev` et `npm run api:auth`.
 
 Le fichier `.env.local` contient une seule variable :
 
@@ -90,9 +97,9 @@ VITE_API_URL=http://localhost:3001
 | Script | Effet |
 | --- | --- |
 | `npm run dev` | Serveur de développement Vite |
-| `npm run api` | API json-server sur le port 3001, avec rechargement |
-| `npm run api:auth` | API json-server-auth sur le port 3001 (jalon 5) |
-| `npm run dev:all` | Vite et l'API en parallèle |
+| `npm run api` | API json-server sur le port 3001, sans authentification |
+| `npm run api:auth` | API json-server-auth sur le port 3001, avec authentification |
+| `npm run dev:all` | Vite et l'API authentifiée en parallèle |
 | `npm run build` | Vérification TypeScript puis build de production |
 | `npm run lint` | Analyse ESLint |
 | `npm run preview` | Prévisualisation du build de production |
@@ -100,10 +107,13 @@ VITE_API_URL=http://localhost:3001
 ## API locale
 
 json-server expose les collections de `db.json` et attribue les identifiants
-lors des créations.
+lors des créations. Depuis le jalon 5, `json-server-auth` protège les routes
+selon `routes.json` et les requêtes portent l'en-tête
+`Authorization: Bearer <token>`.
 
 | Méthode | URL | Usage |
 | --- | --- | --- |
+| `POST` | `/login` | Connexion, renvoie un jeton et l'utilisateur |
 | `GET` | `/memberships?userId=1&_expand=project` | Projets d'un utilisateur, avec son rôle |
 | `GET` | `/projects/:id` | Détail d'un projet |
 | `GET` | `/tasks?projectId=1&_sort=createdAt&_order=desc` | Tâches d'un projet, les plus récentes d'abord |
@@ -112,6 +122,22 @@ lors des créations.
 | `POST` | `/tasks` | Création d'une tâche |
 | `PATCH` | `/tasks/:id` | Modification partielle, par exemple le statut |
 | `DELETE` | `/tasks/:id` | Suppression d'une tâche |
+
+`routes.json` donne les droits suivants : lecture pour les utilisateurs
+connectés sur toutes les collections, écriture libre sur `projects`,
+`memberships`, `tasks` et `comments`, écriture réservée au propriétaire sur
+`users`. L'interface applique en plus la règle métier : seul le propriétaire
+d'un projet voit le bouton de suppression d'une tâche.
+
+Codes gérés dans l'interface :
+
+| Code | Signification | Comportement |
+| --- | --- | --- |
+| `400` | Identifiants incorrects | Message dans le formulaire de connexion |
+| `401` | Jeton absent, invalide ou expiré | Déconnexion et retour à `/login` |
+| `403` | Écriture refusée | Message d'erreur, sans plantage |
+| `404` | Ressource inexistante | Page ou message « introuvable » |
+| `5xx` / réseau | Serveur arrêté ou en erreur | Message et bouton « Réessayer » |
 
 Les écritures modifient `db.json`. Pour restaurer l'état initial :
 
@@ -133,13 +159,25 @@ routes.json             # droits de l'API json-server-auth (jalon 5)
 src/
   api/
     types.ts            # types partagés (Task, TaskStatus, Priority...)
-    http.ts             # client fetch générique et HttpError
+    http.ts             # client fetch, HttpError, jeton et gestion du 401
     tasksApi.ts         # endpoints de la ressource /tasks
     projectsApi.ts      # endpoints /memberships et /projects
     commentsApi.ts      # endpoint /comments
+    authApi.ts          # endpoint /login
   app/
-    router.tsx          # createBrowserRouter et arbre des routes
-    AppLayout.tsx       # en-tête, navigation et Outlet
+    router.tsx          # createBrowserRouter, routes protégées et arbre
+    AppLayout.tsx       # en-tête, navigation, utilisateur et Outlet
+  auth/
+    authReducer.ts      # état et actions en unions discriminées
+    AuthProvider.tsx    # connexion, déconnexion, session et jeton
+    AuthContext.ts      # contexte de l'authentification
+    useAuth.ts          # hooks useAuth et useCurrentUser
+    RequireAuth.tsx     # garde des routes, retour à la page demandée
+    storage.ts          # session locale et vérification de l'expiration
+  theme/
+    ThemeContext.ts     # contexte du thème
+    ThemeProvider.tsx   # thème clair ou sombre persistant
+    useTheme.ts         # hook useTheme
   hooks/
     useTasks.ts         # chargement, erreur, rechargement, annulation
     useProject.ts       # détail d'un projet et état 404
@@ -148,7 +186,8 @@ src/
     useDebounce.ts      # valeur retardée pour la recherche
     useDocumentTitle.ts # titre de l'onglet
   pages/
-    ProjectsPage.tsx    # liste des projets
+    LoginPage.tsx       # connexion, erreurs 400 et redirection
+    ProjectsPage.tsx    # projets de l'utilisateur connecté
     BoardPage.tsx       # validation du projet et board
     AboutPage.tsx       # présentation et jalons
     NotFoundPage.tsx    # page 404
@@ -156,11 +195,12 @@ src/
   components/
     Board.tsx           # orchestration, filtres et handlers
     Column.tsx          # colonne générique, cartes en children
-    TaskCard.tsx        # carte d'une tâche et lien de détail
+    TaskCard.tsx        # carte d'une tâche et suppression selon le rôle
     TaskDetailPanel.tsx # panneau de détail et commentaires
     TaskForm.tsx        # formulaire contrôlé de création
     TaskStats.tsx       # statistiques dérivées
     PriorityBadge.tsx   # badge de priorité
+    ThemeToggle.tsx     # bouton du thème clair ou sombre
   data/
     mockTasks.ts        # données des jalons 1 et 2, inutilisées depuis le J3
   lib/
@@ -173,6 +213,8 @@ docs/
   j3-board.png          # capture du jalon 3
   j4-projects.png       # liste des projets au jalon 4
   j4-detail.png         # panneau de détail au jalon 4
+  j5-login.png          # page de connexion au jalon 5
+  j5-board.png          # board connecté, en thème sombre
 ```
 
 ## Jalons
@@ -183,7 +225,7 @@ docs/
 | `j2` | Board interactif local | livré |
 | `j3` | Branchement sur l'API | livré |
 | `j4` | Navigation multi-pages | livré |
-| `j5` | Authentification et état global | à venir |
+| `j5` | Authentification et état global | livré |
 | `j6` | Architecture par features et TanStack Query | à venir |
 | `j7` | React 19 et performance | à venir |
 | `j8` | Tests et livraison | à venir |
@@ -275,6 +317,26 @@ Critères de validation :
 - [x] L'URL de détail est partageable
 - [x] `npm run build` et `npm run lint` sans erreur
 
+### J5 : authentification et état global
+
+Objectif : sécuriser l'accès et partager l'utilisateur et le thème.
+
+- [x] Passage de `dev:all` à `api:auth`, avec `routes.json`
+- [x] `authReducer` en unions discriminées, `AuthProvider` et `useAuth`
+- [x] `LoginPage` avec erreurs `400` et bouton de déconnexion
+- [x] `http.ts` ajoute `Authorization: Bearer` et déconnecte sur `401`
+- [x] `RequireAuth` protège les routes avec retour à la page demandée
+- [x] `ThemeProvider` clair ou sombre, persistant entre les sessions
+- [x] Liste des projets de l'utilisateur connecté
+- [x] Suppression d'une tâche réservée au propriétaire du projet
+
+Critères de validation :
+
+- [x] La session est conservée après un F5
+- [x] Un jeton expiré ou invalide ramène à `/login`
+- [x] Context React 19 avec `<AuthContext value>` et `use(AuthContext)`
+- [x] `npm run build` et `npm run lint` sans erreur
+
 ## Captures d'écran
 
 ### J1 : maquette statique
@@ -311,6 +373,21 @@ carte ouvre le board correspondant.
 Le board conserve les filtres `status` et `q` dans l'URL. La route imbriquée
 `tasks/:taskId` affiche le panneau de détail et les commentaires de la tâche.
 
+### J5 : authentification et thème
+
+![Page de connexion au jalon 5](docs/j5-login.png)
+
+La page de connexion appelle `POST /login`. Un mot de passe incorrect affiche
+le message renvoyé pour un code `400`. Après connexion, l'utilisateur revient
+à la page qu'il avait demandée.
+
+![Board connecté en thème sombre au jalon 5](docs/j5-board.png)
+
+Le board est affiché pour Awa Diop, propriétaire du projet 1. L'en-tête montre
+l'utilisateur connecté, le bouton de déconnexion et le sélecteur de thème. Les
+icônes de suppression sont visibles pour un propriétaire ; elles sont masquées
+pour un membre. Le thème sombre est conservé après un rechargement.
+
 ## Modèle de données
 
 Les types partagés se trouvent dans `src/api/types.ts`. Les dates sont des
@@ -327,7 +404,7 @@ chaînes ISO et un champ absent vaut `null`.
 ## Comptes de test
 
 Les comptes sont définis dans `db.json` avec le mot de passe `Passer123!`,
-haché avec bcrypt. Ils seront utilisés au jalon 5 avec json-server-auth.
+haché avec bcrypt. Ils sont utilisés par `POST /login` depuis le jalon 5.
 
 | Utilisateur | Email | Projet 1 | Projet 2 |
 | --- | --- | --- | --- |
@@ -371,3 +448,19 @@ haché avec bcrypt. Ils seront utilisés au jalon 5 avec json-server-auth.
   détecté par le statut HTTP 404.
 - **J4** : en l'absence d'authentification (J5), la liste des projets utilise
   l'utilisateur de démonstration `DEMO_USER_ID = 1` (Awa Diop).
+- **J5** : `authReducer` sépare les états `anonymous` et `authenticated` par
+  une union discriminée. Le contexte expose `state`, `login` et `logout`.
+- **J5** : `http.ts` ne connaît pas le contexte React. Il reçoit le jeton par
+  `setAuthToken` et signale un `401` par `setUnauthorizedHandler`, ce qui évite
+  un import circulaire avec `AuthProvider`.
+- **J5** : la session est relue depuis `localStorage` au démarrage. La date
+  `exp` du JWT est vérifiée avant de restaurer la session ; un jeton expiré est
+  supprimé.
+- **J5** : `RequireAuth` mémorise la page demandée dans `location.state.from`
+  et `LoginPage` y retourne après la connexion.
+- **J5** : le thème est une classe `dark` posée sur `html`, activée par le
+  variant Tailwind 4 `@custom-variant dark`. La préférence est conservée dans
+  `localStorage`.
+- **J5** : le rôle vient de `project.ownerId`. Un membre peut créer une tâche
+  et changer son statut, mais le bouton de suppression n'est rendu que pour le
+  propriétaire.

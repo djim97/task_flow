@@ -1,8 +1,19 @@
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { useAuth, useCurrentUser } from '../auth/useAuth'
+import { ThemeToggle } from '../components/ThemeToggle'
 
 export function AppLayout() {
+  const user = useCurrentUser()
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+
+  function handleLogout() {
+    logout()
+    navigate('/login', { replace: true })
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="border-b border-slate-800 bg-slate-900">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3.5">
           <Link to="/projects" className="flex items-center gap-3">
@@ -49,9 +60,20 @@ export function AppLayout() {
             </NavLink>
           </nav>
 
-          <span className="rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-300 ring-1 ring-slate-700 ring-inset">
-            API json-server
-          </span>
+          <ThemeToggle className="text-slate-300 hover:bg-slate-800 hover:text-white" />
+
+          <div className="flex items-center gap-2 rounded-full bg-slate-800 py-1 pr-1 pl-3 ring-1 ring-slate-700 ring-inset">
+            <span className="max-w-36 truncate text-xs font-medium text-slate-200">
+              {user.name}
+            </span>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-full bg-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-100 transition hover:bg-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+            >
+              Déconnexion
+            </button>
+          </div>
         </div>
       </header>
 

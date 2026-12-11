@@ -21,18 +21,18 @@ export function ErrorPage() {
   const status = isRouteErrorResponse(error) ? error.status : null
 
   return (
-    <div className="grid min-h-screen place-items-center bg-slate-50 px-4 text-slate-900">
+    <div className="grid min-h-screen place-items-center bg-slate-50 px-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <section
         role="alert"
-        className="w-full max-w-lg rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm"
+        className="w-full max-w-lg rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm dark:border-red-900 dark:bg-slate-900"
       >
         <p className="text-[11px] font-semibold tracking-wider text-red-500 uppercase">
           Erreur{status === null ? '' : ` ${status}`}
         </p>
-        <h1 className="mt-2 text-xl font-bold tracking-tight text-slate-900">
+        <h1 className="mt-2 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
           La page n'a pas pu être affichée
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-500">
+        <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
           {toMessage(error)}
         </p>
         <Link

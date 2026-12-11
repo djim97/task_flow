@@ -20,10 +20,10 @@ const PRIORITY_OPTIONS: ReadonlyArray<{ value: Priority; label: string }> = [
 
 function fieldClasses(hasError: boolean): string {
   const base =
-    'w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:ring-2'
+    'w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:ring-2 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500'
   return hasError
     ? `${base} border-red-400 focus:border-red-500 focus:ring-red-500/20`
-    : `${base} border-slate-300 focus:border-blue-500 focus:ring-blue-500/20`
+    : `${base} border-slate-300 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-700`
 }
 
 export function TaskForm({ onCreate }: TaskFormProps) {
@@ -82,10 +82,12 @@ export function TaskForm({ onCreate }: TaskFormProps) {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-900">Nouvelle tâche</h2>
+        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          Nouvelle tâche
+        </h2>
         <p className="text-[11px] text-slate-400">
           Titre ≥ 3 caractères · échéance non passée
         </p>
@@ -95,7 +97,7 @@ export function TaskForm({ onCreate }: TaskFormProps) {
         <div className="sm:col-span-2">
           <label
             htmlFor="task-title"
-            className="mb-1 block text-xs font-semibold text-slate-600"
+            className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
           >
             Titre <span className="text-red-500">*</span>
           </label>
@@ -113,7 +115,7 @@ export function TaskForm({ onCreate }: TaskFormProps) {
             <p
               id="task-title-error"
               role="alert"
-              className="mt-1 text-xs font-medium text-red-600"
+              className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
             >
               {errors.title}
             </p>
@@ -123,7 +125,7 @@ export function TaskForm({ onCreate }: TaskFormProps) {
         <div>
           <label
             htmlFor="task-priority"
-            className="mb-1 block text-xs font-semibold text-slate-600"
+            className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
           >
             Priorité
           </label>
@@ -144,7 +146,7 @@ export function TaskForm({ onCreate }: TaskFormProps) {
         <div>
           <label
             htmlFor="task-due-date"
-            className="mb-1 block text-xs font-semibold text-slate-600"
+            className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
           >
             Échéance
           </label>
@@ -164,7 +166,7 @@ export function TaskForm({ onCreate }: TaskFormProps) {
             <p
               id="task-due-date-error"
               role="alert"
-              className="mt-1 text-xs font-medium text-red-600"
+              className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
             >
               {errors.dueDate}
             </p>
@@ -174,7 +176,7 @@ export function TaskForm({ onCreate }: TaskFormProps) {
         <div className="sm:col-span-2">
           <label
             htmlFor="task-description"
-            className="mb-1 block text-xs font-semibold text-slate-600"
+            className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
           >
             Description
           </label>

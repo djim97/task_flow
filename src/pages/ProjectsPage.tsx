@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
+import { useCurrentUser } from '../auth/useAuth'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useMemberships } from '../hooks/useMemberships'
 
-const DEMO_USER_ID = 1
-
 export function ProjectsPage() {
-  const { memberships, loading, error, reload } = useMemberships(DEMO_USER_ID)
+  const user = useCurrentUser()
+  const { memberships, loading, error, reload } = useMemberships(user.id)
 
   useDocumentTitle('Projets')
 
@@ -17,19 +17,19 @@ export function ProjectsPage() {
         </p>
         <h1
           id="projects-title"
-          className="text-2xl font-bold tracking-tight text-slate-900"
+          className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100"
         >
           Mes projets
         </h1>
-        <p className="mt-1 max-w-2xl text-sm text-slate-500">
-          Les projets dont vous êtes membre, avec votre rôle.
+        <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+          Les projets de {user.name}, avec votre rôle dans chacun.
         </p>
       </header>
 
       {loading && memberships.length === 0 && (
         <p
           role="status"
-          className="rounded-xl border border-slate-200 bg-white p-6 text-sm font-medium text-slate-500"
+          className="rounded-xl border border-slate-200 bg-white p-6 text-sm font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
         >
           Chargement des projets.
         </p>
@@ -38,11 +38,13 @@ export function ProjectsPage() {
       {error !== null && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/50"
         >
           <div>
-            <p className="text-sm font-semibold text-red-800">API injoignable</p>
-            <p className="mt-0.5 text-xs text-red-700">{error}</p>
+            <p className="text-sm font-semibold text-red-800 dark:text-red-200">
+              API injoignable
+            </p>
+            <p className="mt-0.5 text-xs text-red-700 dark:text-red-300">{error}</p>
           </div>
           <button
             type="button"
@@ -55,7 +57,7 @@ export function ProjectsPage() {
       )}
 
       {!loading && error === null && memberships.length === 0 && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
+        <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
           Aucun projet pour cet utilisateur.
         </p>
       )}
@@ -65,28 +67,28 @@ export function ProjectsPage() {
           <li key={id}>
             <Link
               to={`/projects/${project.id}`}
-              className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-700"
             >
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-base leading-snug font-semibold text-slate-900">
+                <h2 className="text-base leading-snug font-semibold text-slate-900 dark:text-slate-100">
                   {project.name}
                 </h2>
                 <span
                   className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
                     role === 'OWNER'
-                      ? 'bg-blue-50 text-blue-700 ring-blue-200'
-                      : 'bg-slate-100 text-slate-600 ring-slate-200'
+                      ? 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:ring-blue-900'
+                      : 'bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
                   }`}
                 >
                   {role === 'OWNER' ? 'Propriétaire' : 'Membre'}
                 </span>
               </div>
 
-              <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-500">
+              <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                 {project.description}
               </p>
 
-              <span className="mt-4 text-xs font-semibold text-blue-600 transition group-hover:text-blue-700">
+              <span className="mt-4 text-xs font-semibold text-blue-600 transition group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300">
                 Ouvrir le board
               </span>
             </Link>

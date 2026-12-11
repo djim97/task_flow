@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "api": "json-server --watch db.json --port 3001",
-    "api:auth": "json-server-auth db.json -r routes.json --port 3001",
-    "dev:all": "concurrently --kill-others -n vite,api -c blue,magenta \"npm:dev\" \"npm:api\"",
+    "api:auth": "json-server-auth db.json --watch -r routes.json --port 3001",
+    "dev:all": "concurrently --kill-others -n vite,api -c blue,magenta \"npm:dev\" \"npm:api:auth\"",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"

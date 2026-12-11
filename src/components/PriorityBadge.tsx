@@ -12,15 +12,18 @@ interface PriorityStyle {
 const PRIORITY_STYLES: Record<Priority, PriorityStyle> = {
   LOW: {
     label: 'Basse',
-    classes: 'bg-slate-100 text-slate-600 ring-slate-200',
+    classes:
+      'bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
   },
   MEDIUM: {
     label: 'Moyenne',
-    classes: 'bg-amber-50 text-amber-700 ring-amber-200',
+    classes:
+      'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-900',
   },
   HIGH: {
     label: 'Haute',
-    classes: 'bg-rose-50 text-rose-700 ring-rose-200',
+    classes:
+      'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:ring-rose-900',
   },
 }
 
